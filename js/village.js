@@ -17,6 +17,7 @@ window.Village=(()=>{
     <div class="world">
       <canvas aria-label="Brookvale. Walk with WASD or the arrow keys, or tap any destination." tabindex="0"></canvas>
       ${doors.map((d,i)=>`<button class="destination" data-walk="${i}" aria-label="Walk to ${d.name} for ${items[i].title}"><span>${d.name}</span></button>`).join('')}
+      <button class="destination npc" data-sage aria-label="Walk to ${V.sage.name}, the AI helper"><span>${V.sage.name}</span></button>
       <div class="ask plank" role="group" aria-label="Enter building" hidden><div><strong aria-live="polite"></strong><small></small></div><button id="enter-door">Yes</button><button id="skip-door">No</button></div>
       <div class="iris"></div>
     </div>
@@ -32,7 +33,7 @@ window.Village=(()=>{
        ${doors.map(d=>`<button data-walk="${d.id}" style="left:${d.x/W*100}%;top:${(d.y-24)/H*100}%">${d.id+1}</button>`).join('')}
       </div>
       <p>The red marker shows your position. Pick a stop to walk there.</p>
-      <nav>${doors.map((d,i)=>`<button data-walk="${i}">${i+1}. ${d.name}<small>${items[i].title}</small></button>`).join('')}</nav>
+      <nav>${doors.map((d,i)=>`<button data-walk="${i}">${i+1}. ${d.name}<small>${items[i].title}</small></button>`).join('')}<button data-sage>${V.sage.name}<small>AI helper, by the spring</small></button></nav>
     </dialog>
     <dialog class="wardrobe sheet"><header>Character<button class="close">Cancel</button></header>
       <div class="portraits">${names.map((n,i)=>`<button data-outfit="${i}"><canvas width="38" height="43"></canvas>${n}</button>`).join('')}</div>
@@ -42,13 +43,15 @@ window.Village=(()=>{
     <dialog class="instructions sheet"><header>Welcome to Brookvale<button class="close">Close</button></header>
       <p>Walk with <b>WASD</b> or the <b>arrow keys</b>. Tap the ground or a building to walk there automatically.</p>
       <p>At a door, press <b>Y</b> to enter or <b>N</b> to stay outside. A gold arrow marks your character.</p>
+      <p>${V.sage.name} stands by the spring in the square. Walk up to the sage and press <b>Y</b> to ask the AI helper anything.</p>
       <p>Press <b>M</b> for the map, <b>J</b> for your study journal or <b>C</b> to change your look. Press <b>Esc</b> to close a menu.</p>
       <button data-tour>Find a building</button>
     </dialog>`;
    const $=s=>root.querySelector(s),canvas=$('.world canvas'),ctx=canvas.getContext('2d'),map=$('.atlas'),ward=$('.wardrobe'),ask=$('.ask'),book=$doc('.journal');
-   const buttons=[...root.querySelectorAll('.destination')],view={x:0,y:0};
+   const buttons=[...root.querySelectorAll('.destination:not(.npc)')],sageBtn=$('.destination.npc'),view={x:0,y:0},S=V.sage;
    const keys=new Set(),moves={w:[0,-1],s:[0,1],a:[-1,0],d:[1,0],arrowup:[0,-1],arrowdown:[0,1],arrowleft:[-1,0],arrowright:[1,0]};
-   let route=[],near=-1,ignored=-1,last=0,dir='down',target=-1,enter=null;
+   let route=[],near=-1,ignored=-1,last=0,dir='down',target=-1,enter=null,atSage=false,skipSage=false;
+   const chatOpen=()=>!!(StudyApp.aiChat&&StudyApp.aiChat.isOpen&&StudyApp.aiChat.isOpen());
    function fit(){
      const ratio=Math.max(.12,canvas.clientWidth/Math.max(1,canvas.clientHeight));
      const w=Math.min(W,H*ratio,Math.max(304,ratio*390)*(ratio<.8?(zoom>1?1.62:zoom*.82):zoom));
@@ -65,7 +68,9 @@ window.Village=(()=>{
        const d=doors[i];b.style.left=(d.x-view.x)*100/canvas.width+'%';b.style.top=(d.y-view.y)*100/canvas.height+'%';
        b.hidden=d.x<view.x||d.x>view.x+canvas.width||d.y<view.y||d.y>view.y+canvas.height+45
      });
-     V.draw(ctx,view,pos,look,calm()?170:last,dir,!calm()&&!!(route.length||keys.size),enter)
+     sageBtn.style.left=(S.x-view.x)*100/canvas.width+'%';sageBtn.style.top=(S.y-view.y)*100/canvas.height+'%';
+     sageBtn.hidden=S.x<view.x||S.x>view.x+canvas.width||S.y<view.y||S.y>view.y+canvas.height+45;
+     V.draw(ctx,view,pos,look,calm()?170:last,dir,!calm()&&!!(route.length||keys.size),enter,atSage&&!skipSage)
    }
    function portrait(el,outfit){
      let c=el.getContext('2d');c.clearRect(0,0,el.width,el.height);
@@ -104,12 +109,21 @@ window.Village=(()=>{
      route=V.pathTo(pos,x,y);
      canvas.focus({preventScroll:true})
    }
+   function talk(){
+     ask.hidden=true;keys.clear();route=[];skipSage=true;
+     if(!StudyApp.aiChat){location.hash='ai';return}
+     StudyApp.aiChat.open();
+     const h=document.getElementById('ai-title');
+     if(h){h.textContent=S.name+', AI helper';
+       const back=()=>{h.textContent='AI Helper';removeEventListener('hashchange',back)};addEventListener('hashchange',back)}
+   }
    function yes(){
+     if(atSage&&near<0&&!ask.hidden)return talk();
      if(near<0||enter||ask.hidden)return;
      enter={d:doors[near],start:performance.now(),x:pos.x,y:pos.y,p:0};
      root.classList.add('entering');ask.hidden=true;keys.clear();route=[]
    }
-   function no(){ignored=near;route=[];target=-1;ask.hidden=true;canvas.focus({preventScroll:true})}
+   function no(){if(atSage&&near<0)skipSage=true;else ignored=near;route=[];target=-1;ask.hidden=true;canvas.focus({preventScroll:true})}
    listen($('#enter-door'),'click',yes);listen($('#skip-door'),'click',no);
    listen(root,'click',e=>{
      const btn=e.target.closest('button');
@@ -118,8 +132,10 @@ window.Village=(()=>{
      if(btn?.dataset.outfit){draft=V.presets[+btn.dataset.outfit].slice();dress()}
      if(btn?.dataset.paint){const [a,b]=btn.dataset.paint.split(',').map(Number);draft[a]=b;dress();$('.paints [data-paint="'+a+','+b+'"]').focus()}
      if(btn?.dataset.walk){const d=doors[+btn.dataset.walk];walk(d.x,d.y+11,d.id)}
+     if(btn?.hasAttribute('data-sage')){skipSage=false;walk(S.x+21,S.y+3)}
      if(e.target===canvas){
-       const r=canvas.getBoundingClientRect();walk(view.x+(e.clientX-r.left)*canvas.width/r.width,view.y+(e.clientY-r.top)*canvas.height/r.height)
+       const r=canvas.getBoundingClientRect(),x=view.x+(e.clientX-r.left)*canvas.width/r.width,y=view.y+(e.clientY-r.top)*canvas.height/r.height;
+       if(Math.abs(x-S.x)<14&&y>S.y-36&&y<S.y+6){skipSage=false;walk(S.x+21,S.y+3)}else walk(x,y)
      }
    });
    listen(window,'blur',()=>keys.clear());
@@ -140,6 +156,7 @@ window.Village=(()=>{
      if(!root.isConnected){stop();return}
      frame=requestAnimationFrame(tick);
      if(t-last<15)return;
+     if(!route.length&&!keys.size&&!enter&&t-last<32)return;   // standing still: 30 frames a second is plenty
      let step=Math.min(.08,(t-last)/1000)*(route.length?162:105);last=t;
      if(root.querySelector('dialog[open]')||$doc('.ledger.expanded')||!book.hidden||document.body.matches('.has-study,.has-big')){keys.clear();return}
      if(enter){
@@ -169,11 +186,15 @@ window.Village=(()=>{
      near=doors.findIndex(d=>Math.abs(pos.x-d.x)<=13&&pos.y>=d.y&&pos.y<=d.y+18);
      if(near!==ignored)ignored=-1;
      if(!route.length)target=-1;
-     const visible=near>=0&&near!==ignored&&!route.length;
+     const was=atSage;atSage=near<0&&Math.hypot(pos.x-S.x,pos.y-S.y)<26;
+     if(!atSage)skipSage=false;
+     if(atSage&&!was&&!route.length)dir=pos.x>S.x?'left':'right';
+     const visible=(near>=0&&near!==ignored||atSage&&!skipSage&&!chatOpen())&&!route.length;
      ask.hidden=!visible;
      if(visible){
-       const msg='Enter the '+doors[near].name+'?';
-       if($('.ask strong').textContent!==msg){$('.ask strong').textContent=msg;$('.ask small').textContent=items[near].title}
+       const msg=near>=0?'Enter the '+doors[near].name+'?':'Talk to '+S.name+'?';
+       if($('.ask strong').textContent!==msg){$('.ask strong').textContent=msg;$('.ask small').textContent=near>=0?items[near].title:'Ask the AI helper anything'}
+       $('#enter-door').textContent=near>=0?'Yes':'Talk'
      }
      paint()
    }

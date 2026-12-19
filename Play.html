@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Deckademy • Brookvale for O Level, AS, A2, SSC and HSC.">
+  <meta name="theme-color" content="#0E141C">
+  <title>Deckademy • Brookvale</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230E141C'/%3E%3Crect x='5' y='8' width='14' height='19' rx='4' fill='none' stroke='%23FF70C8' stroke-width='2.2' transform='rotate(-12 12 17)'/%3E%3Crect x='13' y='5' width='14' height='19' rx='4' fill='%230E151E' stroke='%2327EE92' stroke-width='2.2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css?v=brook">
+  <!-- Accessibility choices (js/a11y.js) applied before the first paint -->
+  <script>
+    try {
+      var a = JSON.parse(localStorage.getItem('deckademy.a11y') || 'null');
+      if (a) {
+        document.documentElement.dataset.text = a.text || 'normal';
+        if (a.contrast) document.documentElement.classList.add('a11y-contrast');
+        if (a.calm) document.documentElement.classList.add('a11y-calm');
+      }
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="css/village.css?v=sage">
+  <link rel="stylesheet" href="css/pixel.css">
+</head>
+<body>
+  <!-- The top bar: drawn once and kept, so it never flickers as screens change -->
+  <div id="bar-slot"></div>
+
+  <div id="app">
+    <noscript><p style="padding:24px">This app needs JavaScript. Turn it on in your browser settings and reload the page.</p></noscript>
+  </div>
+
+  <!-- The music player (js/music.js): outside the screens, so music carries on between pages -->
+  <div id="music-dock" class="mdock" hidden></div>
+
+  <!-- TEST, switched off for the demo: WebGL subject gallery. To bring it back, take this section
+       and the two gallery scripts near the end out of their comments.
+    <section id="arc-test" class="arc-test" aria-labelledby="arc-test-title">
+    <div class="arc-pane">
+      <div class="arc-head">
+        <span class="chip arc-chip">Test</span>
+        <h2 id="arc-test-title">Subject gallery</h2>
+        <p class="arc-hint arc-hint-fine">Scroll down or drag the strip. The faster it moves, the more it bends.</p>
+        <p class="arc-hint arc-hint-touch">Swipe up or drag the strip sideways. The faster it moves, the more it bends.</p>
+      </div>
+    </div>
+  </section>
+  -->
+
+  <!-- Order matters: data first, then storage, then the screens -->
+  <script src="js/curriculum.js?v=11b"></script>
+  <!-- The link to the shared database: the Supabase client (saved here so the app opens offline), then the sync -->
+  <script>window.townDemo=true;localStorage.setItem('town.session',JSON.stringify({id:'sample_aisha'}))</script>
+  <script src="js/demo-cloud.js?v=11b"></script>
+  <script src="js/demo-store.js?v=11b"></script>
+  <!-- Study notes: one file per subject family, all plain scripts so the app opens from the file -->
+  <script src="js/notes/_core.js?v=11b"></script>
+  <script src="js/notes/al-accounting.js?v=11b"></script>
+  <script src="js/notes/al-biology.js?v=11b"></script>
+  <script src="js/notes/al-business.js?v=11b"></script>
+  <script src="js/notes/al-chem-inorganic.js?v=11b"></script>
+  <script src="js/notes/al-chem-organic.js?v=11b"></script>
+  <script src="js/notes/al-chem-physical.js?v=11b"></script>
+  <script src="js/notes/al-cs.js?v=11b"></script>
+  <script src="js/notes/al-econ.js?v=11b"></script>
+  <script src="js/notes/al-math-pure.js?v=11b"></script>
+  <script src="js/notes/al-math-stats.js?v=11b"></script>
+  <script src="js/notes/al-phys-a2.js?v=11b"></script>
+  <script src="js/notes/al-phys-as.js?v=11b"></script>
+  <script src="js/notes/al-psych.js?v=11b"></script>
+  <script src="js/notes/o-chemistry.js?v=11b"></script>
+  <script src="js/notes/o-cs.js?v=11b"></script>
+  <script src="js/notes/o-humanities.js?v=11b"></script>
+  <script src="js/notes/o-languages.js?v=11b"></script>
+  <script src="js/notes/o-maths.js?v=11b"></script>
+  <script src="js/notes/o-physics.js?v=11b"></script>
+  <script src="js/hard-bank.js?v=11b"></script>
+  <script src="js/study.js?v=t2"></script>
+
+  <!-- Study records, the timer and the pages ported from the shared database -->
+  <script src="js/track.js?v=11b"></script>
+  <script src="js/papers.js?v=11b"></script>
+  <script src="js/a11y.js?v=11b"></script>
+  <script src="js/guard.js?v=11b"></script>
+  <script src="js/habits.js?v=11b"></script>
+  <script src="js/timer.js?v=11b"></script>
+  <script src="js/bigscreen.js?v=11b"></script>
+  <!-- Asks "Did you finish it?" when a calendar task's time is up, on any screen -->
+  <script src="js/checkin.js?v=11b"></script>
+  <!-- Google Calendar: the Client ID goes in js/config.js -->
+  <script src="js/config.js?v=11b"></script>
+  <script src="js/gcal.js?v=11b"></script>
+  <!-- Music: YouTube or Spotify links, no setup needed -->
+  <script src="js/music.js?v=11b"></script>
+  <!-- AI Helper: requests go to the Supabase function in supabase/functions/ai (no key in the browser) -->
+  <script src="js/ai.js?v=11b"></script>
+  <script src="js/weakness.js?v=11b"></script>
+  <script src="js/predict.js?v=11b"></script>
+  <script src="js/ai-tools.js?v=t1"></script>
+  <script src="js/ai-chat.js?v=t1"></script>
+  <!-- The paper viewer loads pdf.js (js/vendor/pdfjs) itself, only when a browser has no PDF viewer of its own -->
+  <script src="js/paper.js?v=11b"></script>
+  <script src="js/practice.js?v=11b"></script>
+  <script src="js/pages/kit.js?v=11b"></script>
+  <script src="js/pages/board.js?v=11b"></script>
+  <script src="js/pages/admin.js?v=11b"></script>
+  <script src="js/pages/focus.js?v=11b"></script>
+  <script src="js/pages/calendar.js?v=11b"></script>
+  <script src="js/pages/paper-graph.js?v=11b"></script>
+  <script src="js/pages/tests.js?v=11b"></script>
+  <script src="js/pages/notebook.js?v=11b"></script>
+  <script src="js/pages/mistakes.js?v=11b"></script>
+  <script src="js/pages/progress.js?v=11b"></script>
+  <script src="js/pages/settings.js?v=brook"></script>
+  <script src="js/pages/ai.js?v=11b"></script>
+  <script src="js/pages/watch.js?v=11b"></script>
+  <script src="js/pages/about.js?v=11b"></script>
+  <script src="js/pages/plan.js?v=11b"></script>
+  <script src="js/pages/insights.js?v=11b"></script>
+  <script src="js/valley.js?v=sage"></script>
+  <script src="js/village.js?v=sage"></script>
+  <script src="js/sample.js"></script>
+  <script>
+  (async function(K){
+    const key='u:sample_aisha';
+    if(!K.cloud.get(key)){
+      const student=(await K.sample.build())[key];
+      const today=K.track.dayKey();
+      for(const task of student.deck.tasks) if(!task.done && task.date && task.date<today){task.date=null;task.missed=true;}
+      K.cloud.adopt(key,student);
+    }
+    localStorage.setItem('town.session',JSON.stringify({id:'sample_aisha'}));
+    if (!location.hash) history.replaceState(null,'','#home');
+    const s=document.createElement('script');s.src='js/app.js?v=t1"js/arc-gallery.js?v=11b"></script> -->
+  <!-- <script src="js/gallery-test.js?v=11b"></script> -->
+</body>
+</html>

@@ -127,6 +127,9 @@ window.Valley=(()=>{
  // Stone spring and a copper spout in the square
  const spring={x:396,y:330};
  block(spring.x,spring.y,23,13);
+ // Sage Wren, the AI helper, stands by the spring
+ const sage={x:358,y:347,name:'Sage Wren',title:'AI helper'};
+ block(sage.x,sage.y-2,7,4);
  layer(371,299,51,46,341,()=>{
    c.save();c.translate(spring.x,spring.y);
    for(const [y,w,h,col] of [[3,22,11,'#976241'],[1,22,11,'#665969'],[0,21,10,'#b7977a'],[-2,21,10,'#ffe1a1'],[-2,18,8,'#77686a'],[-1,17,7,'#48b3c5'],[-1,14,5,'#7be1da']])oval(0,y,w,h,col);
@@ -350,7 +353,24 @@ window.Valley=(()=>{
  }
  function pointer(t){for(let j=0;j<5;j++){let b=-40+j+Math.round(Math.sin(t/225));rect(j-5,b,11-2*j,2,ink);if(j<4)rect(j-4,b,9-2*j,1,gold)}
  }
- function draw(ctx,view,pos,look,time,dir,moving,enter){
+ // Sage Wren: an old owl-keeper in a starry robe with a lantern staff
+ function sageSprite(ctx,t,talk){
+   c=ctx;c.save();c.translate(sage.x,sage.y);
+   const bob=Math.round(Math.sin(t/520));
+   oval(0,0,9,3,'#44333560');
+   box(-7,-14+bob,15,14-bob,'#3b3f8f');rect(-5,-12+bob,11,11-bob,'#4f58b8');
+   for(const [a,b] of [[-3,-9],[3,-6],[-1,-4],[4,-11]])rect(a,b+bob,1,1,gold);
+   box(-6,-22+bob,13,10,'#f2d3a6');                                   // face
+   rect(-4,-18+bob,2,2,ink);rect(3,-18+bob,2,2,ink);
+   box(-6,-15+bob,13,7,cream,'#c9b48f');rect(-1,-9+bob,3,3,cream);    // beard
+   for(let j=0;j<10;j++)rect(-8+Math.floor(j*.8),-23-j+bob,17-Math.floor(j*1.6),1,j>7?gold:'#3b3f8f'); // hat
+   rect(-10,-23+bob,21,2,'#2a2d6b');rect(4,-31+bob,2,2,gold);
+   rect(-12,-26,2,26,wood);box(-14,-32,7,6,gold);rect(-12,-30,3,2,cream);  // lantern staff
+   rect(-10,-12+bob,3,3,'#f2d3a6');                                    // hand
+   if(talk){const y=-44+Math.round(Math.sin(t/300)*1.5);box(-7,y,15,11,cream);rect(-2,y+10,3,2,cream);rect(-4,y+4,2,2,ink);rect(0,y+4,2,2,ink);rect(4,y+4,2,2,ink)}
+   c.restore()
+ }
+ function draw(ctx,view,pos,look,time,dir,moving,enter,talk){
    c=ctx;c.save();c.translate(-view.x,-view.y);c.drawImage(land,0,0);
    for(let [x,y] of waves)if(!bridges.some(b=>Math.abs(b-y)<22))rect(x+Math.round(3*Math.sin(time/820+y)),y,4+y%4,1,'#b3f1df');
    for(let j=0;j<3;j++){
@@ -368,6 +388,7 @@ window.Valley=(()=>{
      oval(x,y,6,2,'#53622f66');rect(x-2,y-2,1,3,wood);rect(x+2,y-2,1,3,wood);
      oval(x,y-5,5,4,'#a86836');oval(x,y-6,5,3,cream);box(x+1,y-11,5,7,cream,wood);rect(x+2,y-12,3,2,'#d74736');rect(x+4,y-9,1,1,ink);rect(x+6,y-8,2,2,gold)
    }
+   if(pos.y>=sage.y)sageSprite(c,time,talk);
    if(enter){
      let {d,p}=enter;
      rect(d.x-8,d.y-22,17,23,'#35202a');rect(d.x-7,d.y-20,15,20,'#f8b044');
@@ -388,7 +409,8 @@ window.Valley=(()=>{
      c.restore();
      c.save();c.translate(x,y);pointer(time);c.restore()
    }
+   if(pos.y<sage.y)sageSprite(c,time,talk);
    c.restore()
  }
- return {W,H,land,places,free,pathTo,draw,actor,presets,outfits,skins,hair}
+ return {W,H,land,places,sage,free,pathTo,draw,actor,presets,outfits,skins,hair}
 })();

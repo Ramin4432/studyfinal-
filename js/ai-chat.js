@@ -20,6 +20,7 @@
   'use strict';
 
   const MAX_ROUNDS = 6;
+  const TURN_LIMIT_MS = 100 * 1000;     // a whole answer, all rounds: past this it stops and says so
   const KEEP_VIEW = 60;
   const KEEP_TURNS = 40;
   const MAX_FILES = 3;
@@ -100,6 +101,7 @@
       '- Deleting shows the student a card to confirm. Tell them to press Delete on it.',
       '- For study questions (a topic, or a question in an attached paper), explain clearly and step by step at the level of their course. Write maths in plain text, like x^2 + 3x.',
       '- Keep replies short: one to four sentences, unless you are explaining a question. No tables.',
+      '- Missing data is normal (no tests, no papers read, nothing planned). Never stop or refuse because of it: say in a few words what is missing and still give useful advice from what the app does have (topics not done yet, the calendar, the syllabus). Use at most two tool calls before answering.',
       '- Do not mention tools or ids. The app already shows that AI can make mistakes; do not repeat it.'
     ].join('\n');
   }
@@ -337,6 +339,7 @@
       busy: (t) => setBusy(t)
     };
     let changed = false;
+    const began = Date.now();
     try {
       for (let round = 0; round < MAX_ROUNDS; round++) {
         setBusy(round ? 'Working…' : 'Thinking…');
@@ -359,11 +362,15 @@
         const said = K.ai.textOf(content);
         const calls = content.parts.filter((p) => p.functionCall);
         if (said) add({ who: 'ai', text: said, lite: Boolean(res.lite) });
-        if (!calls.length) break;
+        if (!calls.length) { if (!said) add({ who: 'err', text: 'The AI sent back an empty answer. Ask again, or put it another way.' }); break; }
+        if (Date.now() - began > TURN_LIMIT_MS) { add({ who: 'err', text: 'That was taking too long, so I stopped. Try asking a smaller question.' }); break; }
         const answers = [];
         for (const p of calls) {
           const call = p.functionCall;
-          const out = await K.aiTools.run(call.name, call.args, ctx);
+          let out;
+          try { out = await K.aiTools.run(call.name, call.args || {}, ctx); }
+          catch (e) { out = { result: { ok: false, error: `The ${call.name} tool failed: ${e && e.message ? e.message : 'unknown error'}. Answer without it.` } }; }
+          if (!out || !out.result) out = { result: { ok: false, error: 'No result.' } };
           if (out.confirm) {
             const v = add({ who: 'ask', text: out.confirm.ask, state: 'open' });
             confirms.set(v.id, out.confirm);
@@ -381,6 +388,9 @@
         if (changed) refreshScreen();
         if (round === MAX_ROUNDS - 1) add({ who: 'err', text: 'That took too many steps. Try asking in smaller parts.' });
       }
+    } catch (e) {
+      add({ who: 'err', text: 'Something went wrong while answering. Try again.' });
+      if (window.console) console.warn('AI chat', e);
     } finally {
       busy = false;
       setBusy(null);

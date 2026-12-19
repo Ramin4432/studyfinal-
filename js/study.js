@@ -94,7 +94,6 @@
           ${tabButton('notes', 'Notes')}
           ${tabButton('cards', 'Flashcards')}
           ${tabButton('quiz', 'Quiz')}
-          ${tabButton('papers', 'Papers')}
         </div>
         <div class="study-body" id="study-body" role="tabpanel"></div>
       </section>`;
@@ -176,8 +175,7 @@
     const score = S.scores()[st.key];
     st.root.querySelector('[data-extra="cards"]').textContent = String(st.cards.length);
     st.root.querySelector('[data-extra="quiz"]').textContent = score ? `Best ${score.best}/${score.total}` : '';
-    const papers = K.track.studyOf(st.key).papers.length;
-    st.root.querySelector('[data-extra="papers"]').textContent = papers ? String(papers) : '';
+
   }
 
   /* ---------- Notes ---------- */
@@ -663,7 +661,7 @@
             <span class="qz-mode-best">${hard ? `Best ${hard.best}/${hard.total}` : 'Not tried yet'}</span>
           </button>`}
         </div>
-        ${papers.length || bankQs.length ? '' : '<p class="qz-tip">Have hard papers for this topic? Add them in the Papers tab and Hard mode uses them instead of the AI.</p>'}
+
         <p class="qz-tip">Running out of time counts as wrong.${a2 ? ' A2 has no multiple choice, so you type each answer, then check it against the answer and mark yourself.' : ''}</p>
       </div>`;
   }
@@ -778,8 +776,18 @@
     if (!item.pic) return `<h3 class="qz-q" id="qz-q" tabindex="-1">${esc(item.q)}</h3>`;
     return `
       <h3 class="qz-q qz-q-pic" id="qz-q" tabindex="-1">Question ${item.n}, ${esc(item.paper)}${item.marks ? ` <span class="qz-marks">(${item.marks} ${item.marks === 1 ? 'mark' : 'marks'})</span>` : ''}</h3>
-      <div class="qz-pics">${item.pic.map((src, k) => `<img src="${esc(src)}" alt="Question ${item.n}${item.pic.length > 1 ? `, part ${k + 1} of ${item.pic.length}` : ''}" loading="eager" decoding="async">`).join('')}</div>`;
+      <div class="qz-pics">${item.pic.map((src, k) => `<img src="${esc(picUrl(src))}" data-local="${esc(src)}" alt="Question ${item.n}${item.pic.length > 1 ? `, part ${k + 1} of ${item.pic.length}` : ''}" loading="eager" decoding="async">`).join('')}</div>`;
   }
+  // The pictures live in Supabase storage (pdfs/papers/hard/..., uploaded with
+  // tools/upload-hard.html). If one is not there, the copy in the site's own
+  // hard/ folder is used instead, when the site still has it.
+  const picUrl = (path) => (K.cloud && K.cloud.fileUrl ? K.cloud.fileUrl(`papers/${path}`) : path);
+  document.addEventListener('error', (e) => {
+    const img = e.target;
+    if (!img || img.tagName !== 'IMG' || !img.dataset.local || img.dataset.tried) return;
+    img.dataset.tried = '1';
+    img.src = img.dataset.local;
+  }, true);
   function bankNote(item) {
     if (item.ms) return '<p class="qz-src">From your mark scheme.</p>';
     return `<p class="qz-src">${item.unsure ? 'Not certain: this answer was worked out by AI and was marked as unsure. Check the mark scheme.' : 'Answer worked out by AI. AI can make mistakes.'}</p>`;

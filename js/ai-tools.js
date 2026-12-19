@@ -395,7 +395,7 @@
     },
     {
       name: 'paper_read',
-      description: 'Yearly past papers only (not class, coaching or topical tests). Have the AI read a test\'s paper question by question to find the kinds of question that lose marks. mode: marked (a script with the marker\'s ticks), answers (unmarked answers; give the mark scheme as scheme_attach), questions (question paper only; put the marks lost in lost, e.g. "2(a) 1/3; 5 0/4"). Takes up to a minute.',
+      description: 'ONLY when the student asks you to read, check or analyse a paper. Never call it by yourself to answer another question (such as what to study): it is slow. Yearly past papers only (not class, coaching or topical tests). Have the AI read a test\'s paper question by question to find the kinds of question that lose marks. mode: marked (a script with the marker\'s ticks), answers (unmarked answers; give the mark scheme as scheme_attach), questions (question paper only; put the marks lost in lost, e.g. "2(a) 1/3; 5 0/4"). Takes up to a minute.',
       parameters: obj({
         test_id: str('Test id'), mode: str('What the paper file holds', { enum: ['marked', 'answers', 'questions'] }),
         scheme_attach: num('For answers: the number of the attached mark scheme file'), lost: str('For questions: marks lost per question')
@@ -427,8 +427,10 @@
         let subject;
         if (a.subject) { const f = subjectFrom(a.subject); if (f.subject) subject = f.subject.name; }
         const list = K.weakness.top(10, subject);
-        const unread = K.weakness.spots({ subject }).unread;
-        return { ok: true, weak_spots: list, papers_not_read_yet: unread.map((t) => ({ id: t.id, title: T.testTitle(t), subject: t.subject })) };
+        const unread = K.weakness.spots({ subject }).unread.filter((t) => K.weakness.READABLE(t));
+        const out = { ok: true, weak_spots: list, yearly_papers_not_read_yet: unread.map((t) => ({ id: t.id, title: T.testTitle(t), subject: t.subject })) };
+        if (!list.length) out.note = 'No weak spots yet: no yearly past paper has been read. Do not read papers now. Answer from the other data you have (topics not done, calendar, predicted grades) and mention, in one short sentence, that reading a yearly past paper in AI Helper would make advice sharper.';
+        return out;
       }
     },
     {
@@ -446,6 +448,7 @@
       description: 'Add a page to the student\'s notebook (My Progress).',
       parameters: obj({ title: str('Title'), body: str('Text'), subject: str('Subject') }, ['title']),
       run: (a) => {
+        if (!a.title || !String(a.title).trim()) return { ok: false, error: 'Give the note a title.' };
         let subject = null;
         if (a.subject) { const f = subjectFrom(a.subject); if (f.subject) subject = f.subject.id; }
         const n = T.addNote(subject);

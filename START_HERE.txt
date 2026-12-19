@@ -25,6 +25,8 @@ Bank          My Subjects
 Post Office   My Calendar
 Clock Tower   Timer
 Workshop      AI Helper
+Sage Wren     AI helper chat (stands by the spring in the square;
+              walk up and press Y or Talk)
 
 Today and Pick up where you left off are on the right in town and
 inside every house. On small screens, tap Stats to open the full list.
@@ -43,3 +45,16 @@ weak spots and paper reading.
 The sample account has no live database connection. AI, streaming,
 external calendar links and cloud storage require their respective
 services. Use the original configured site for your real account.
+
+THEMES
+Two looks share the same account and data: Pixel town (index.html, the
+default) and Spaceman (space.html). Switch from the account menu (your
+name, top right): "Switch to the Spaceman theme" / "Switch to the Pixel
+town theme". The choice is kept in this browser and the page you were on
+stays open.
+
+HARD MODE PICTURES (Supabase)
+The Hard mode question pictures load from Supabase storage. Once, open
+tools/upload-hard.html (on the deployed site or the local server), choose
+the hard folder from the full download, and wait for "Done". After that the
+site does not need its hard folder; the slim download leaves it out.

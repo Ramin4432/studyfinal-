@@ -366,6 +366,7 @@
               <a class="bar-item" href="#settings">${barIcon('gear')}Settings</a>` : ready ? `
               <a class="bar-item" href="#settings">${barIcon('gear')}Settings</a>
               <button type="button" class="bar-item" data-action="edit">${barIcon('cards')}Change board or subjects</button>` : ''}
+            ${window.townDemo ? '' : `<button type="button" class="bar-item" data-theme-switch="space">${barIcon('cards')}Switch to the Spaceman theme</button>`}
             <a class="bar-item" href="#about">${barIcon('cards')}About Deckademy</a>
             <button type="button" class="bar-item" data-action="logout">${barIcon('out')}Log out</button>
           </div>` : ''}
