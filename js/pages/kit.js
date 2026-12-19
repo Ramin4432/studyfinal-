@@ -25,7 +25,7 @@ window.StudyApp.pages = window.StudyApp.pages || {};
         </div>
         <div class="actions">
           ${actions}
-          ${back ? `<a class="btn btn-ghost" href="${back}">${back === '#admin' ? 'Back to admin' : back === '#ai' ? 'Back to AI Helper' : 'Back to home'}</a>` : ''}
+          ${back ? `<a class="btn btn-ghost" href="${back}">${back === '#admin' ? 'Back to admin' : back === '#ai' ? 'Back to AI Helper' : 'Back to town'}</a>` : ''}
         </div>
       </div>`;
   }

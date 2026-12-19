@@ -82,8 +82,8 @@ window.StudyApp = window.StudyApp || {};
           ${SIZES.map((s, i) => `<button type="button" class="a11y-size" role="radio" aria-checked="${o.text === s.k}" tabindex="${o.text === s.k ? 0 : -1}" data-a11y-text="${s.k}"><span style="font-size:${[1, 1.15, 1.3][i]}rem">Aa</span>${s.t}</button>`).join('')}
         </div>
       </div>
-      ${toggle(prefix, 'contrast', 'High contrast', 'Solid panels, white text and lines, no wallpaper.', o.contrast)}
-      ${toggle(prefix, 'calm', 'Calm motion', 'No animations, moving wallpaper or glass effects.', o.calm)}`;
+      ${toggle(prefix, 'contrast', 'High contrast', 'Increase contrast for text and panels.', o.contrast)}
+      ${toggle(prefix, 'calm', 'Calm motion', 'Reduce motion in the village and menus.', o.calm)}`;
   }
   function toggle(prefix, k, title, hint, on) {
     return `

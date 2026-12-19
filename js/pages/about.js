@@ -74,8 +74,6 @@
             <li>Supabase client: supabase-js (MIT). PDF viewing: pdf.js (Mozilla, Apache 2.0).</li>
             <li>Fonts: Unbounded and Figtree (SIL Open Font License, via Fontsource).</li>
             <li>AI: Google Gemini API. Code and design help: Claude (Anthropic).</li>
-            <li>Wallpaper: the "Spaceman" live wallpaper by its original artist, toned down; not made by the team.</li>
-            <li>Liquid glass buttons adapted from the "Liquid Glass Wordmark Footer" component by Troy Lorents (Automate Flows).</li>
             <li>Syllabus topics: cross-checked with the Cambridge, Oxford AQA and Pearson Edexcel websites.</li>
           </ul>
         </section>

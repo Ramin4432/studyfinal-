@@ -8,7 +8,7 @@
      #board       setup step 1, exam board
      #level       setup step 2, level (and group for NCTB)
      #subjects    setup step 3, build your deck of subject cards
-     #home        home base: the astronaut with feature buttons either side
+     #home        Brookvale, the map, the journal and the wardrobe
      #deck        My Subjects: the student's deck of cards
      #learn       My Learning: every topic in the deck, each with notes,
                   flashcards and a quiz (the study screen is in study.js)
@@ -165,7 +165,10 @@
     app.classList.toggle('still', path === lastPath);
     if (K.board) K.board.reset();
     document.body.dataset.screen = path;
+    document.body.classList.toggle('has-ledger',Boolean(user?.profile?.complete&&!user.admin&&['home','deck','learn','progress','calendar','ai','focus','insights','plan','settings','about'].includes(path)));
+    document.body.classList.toggle('in-house',Valley.places.some(d=>d.path===path));
     routes[path](user);
+    if(path!=="home") Village.room(path);
     drawBar(user);
     afterRender(user);
 
@@ -179,14 +182,11 @@
 
   window.addEventListener('hashchange', render);
 
-  // Runs after every screen is drawn. Glass already on the page (the top bar,
-  // a timer pod that was only patched) is left alone; new glass is mounted.
   function afterRender(user) {
     const ready = user && (user.profile.complete || user.admin);
-    const set = ready ? K.track.settings() : K.track.DEFAULTS;
     if (K.a11y) K.a11y.apply();
-    if (K.liquidGlass) K.liquidGlass.mountAll(document, '.glass', { motion: set.glass && !(K.a11y && K.a11y.quiet()) });
-    applyWallpaper(set);
+
+    updateLedger(user);
     if (K.timer) K.timer.sync();
     if (ready) setTimeout(checkAwards, 400);
   }
@@ -208,15 +208,6 @@
       return;
     }
     render();
-  }
-
-  /* ---------- Wallpaper on or still (Settings) ---------- */
-  const wallpaper = document.getElementById('wallpaper');
-  function applyWallpaper(set) {
-    if (!wallpaper) return;
-    const play = set.wallpaper && !reducedMotion && !(K.a11y && K.a11y.quiet());
-    if (play && wallpaper.paused) wallpaper.play().catch(() => {});
-    if (!play && !wallpaper.paused) wallpaper.pause();
   }
 
   /* ---------- Awards: every 10 day streak and every top grade ---------- */
@@ -262,6 +253,7 @@
     const user = S.currentUser();
     if (!user) return;
     const mine = key === `u:${user.id}`;
+    if(mine&&app.querySelector(".ledger"))updateLedger(user);
     if (!mine && !(BOARD_SCREENS.includes(document.body.dataset.screen) && (key === 'roster' || key.startsWith('u:')))) return;
     pendingWhy = mine || pendingWhy === 'mine' ? 'mine' : 'board';
     clearTimeout(redrawTimer);
@@ -301,7 +293,7 @@
 
   /* ---------- Shared pieces ---------- */
 
-  // The liquid glass top bar: app name, streak and the account menu
+  // The top bar: app name, streak and the account menu
   const BAR_SVG = {
     flame: '<path d="M12 21.5c-4 0-7-2.9-7-6.8 0-3 1.8-5 3.5-6.8.3 1.7 1.1 2.8 2.2 3.3.2-3.4 1.9-6.3 4.6-8.4-.2 2.7.9 4.6 2.3 6.2 1.1 1.4 1.9 3.1 1.9 5.1 0 4.2-3.2 7.4-7.5 7.4z"/>',
     chevron: '<path d="M6 9l6 6 6-6"/>',
@@ -340,7 +332,7 @@
       <div class="bar-wrap">
         <header class="glassbar glass">
           <span class="lg-surface" aria-hidden="true"></span>
-          <a class="bar-name" href="#${user ? (admin ? 'admin' : 'home') : K.guard && K.guard.me() ? 'watch' : 'login'}">${APP_NAME}</a>
+          <a class="bar-name" href="#${user ? (admin ? 'admin' : 'home') : K.guard && K.guard.me() ? 'watch' : 'login'}">${APP_NAME}${window.townDemo ? " · Demo" : ""}</a>
           ${!user ? `<div class="bar-right">${K.guard && K.guard.me() ? K.guard.barHTML() : ''}${K.a11y ? K.a11y.buttonHTML() : ''}</div>` : ''}
           ${user ? `
             <div class="bar-right">
@@ -383,6 +375,7 @@
   // How the link to the shared database is doing, for the account menu and Settings
   function syncText() {
     const st = K.cloud.state();
+    if (window.townDemo) return 'Sample deck · saved on this device';
     if (!st.configured) return 'Not connected to the database. Reload when online.';
     if (!st.online) return st.pending ? `Offline. ${plural(st.pending, 'change waits', 'changes wait')} on this device.` : 'Offline. Saved on this device.';
     return st.pending ? 'Saving…' : 'Synced';
@@ -394,7 +387,6 @@
   // Brings the streak in the bar up to date without touching the rest of the page
   function refreshStreak() {
     drawBar(S.currentUser());
-    if (K.liquidGlass && barSlot.querySelector('.glass')) K.liquidGlass.mountAll(barSlot, '.glass', { motion: K.track.settings().glass && !(K.a11y && K.a11y.quiet()) });
   }
 
   function setMenu(open) {
@@ -504,8 +496,8 @@
     app.innerHTML = topbar(user) + `
       <main class="page auth enter">
         <section class="panel auth-panel">
-          <h1 tabindex="-1">Welcome back</h1>
-          <p class="lede">Log in with your username and password. Everything is the same on every device.</p>
+          <h1 tabindex="-1">Welcome to Brookvale</h1>
+          <p class="lede">Log in to continue your studies in the village.</p>
           ${storageWarning()}
           <form id="login-form" novalidate>
             ${field({ id: 'nickname', label: 'Username', autocomplete: 'username' })}
@@ -513,6 +505,7 @@
             <p class="form-error" role="alert" hidden></p>
             <button type="submit" class="btn btn-primary">Log in</button>
           </form>
+          <p class="switch"><a class="link" href="Play.html">Explore the town with a sample deck</a></p>
           <p class="switch">New here? <a class="link" href="#register">Create an account</a></p>
           <p class="switch">Parent or teacher? <a class="link" href="#parent">Open the parent and teacher view</a></p>
           <p class="switch"><a class="link" href="#about">About Deckademy and its AI</a></p>
@@ -1051,23 +1044,6 @@
     };
   }
 
-  /* ---------- Home ----------
-     A greeting with the way into Timer (or the sitting that is running),
-     the six features as glass cards, and three small panels that make the
-     screen useful at a glance:
-       Today        today's events and tasks from My Calendar
-       This week    study time each day against the daily goal, the streak
-       Pick up      each subject's topics done, with the next one to study
-     The panels update in place when the record changes (home's refresh). */
-  const FEATURE_SVG = {
-    subjects: '<rect x="3" y="6" width="12" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v13"/>',
-    calendar: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M7.5 14h3M13.5 14h3M7.5 17.5h3"/>',
-    learning: '<path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2z"/><path d="M22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/>',
-    progress: '<path d="M4 20V11M10 20V5M16 20v-6M22 20H2"/>',
-    ai: '<path d="M12 3l1.8 4.6L18.5 9l-4.7 1.6L12 15l-1.8-4.4L5.5 9l4.7-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
-    focus: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>'
-  };
-
   function features(user) {
     const count = selectedSubjects(user.profile).length;
     return [
@@ -1080,28 +1056,7 @@
     ];
   }
 
-  // Liquid glass cards: js/liquid-glass.js adds the moving edge, droplet and ripples
-  function featureButton(f, i) {
-    const inner = `
-      <span class="lg-surface" aria-hidden="true"></span>
-      <span class="feat-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${FEATURE_SVG[f.id]}</svg></span>
-      <span class="feat-text"><span class="feat-title">${esc(f.title)}</span><span class="feat-sub">${esc(f.sub)}</span></span>
-      ${f.href
-        ? '<svg class="feat-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10M7 17 17 7"/></svg>'
-        : '<span class="soon"><span class="soon-dot" aria-hidden="true"></span>Soon</span>'}`;
-    const style = `--i:${i}`;
-    return f.href
-      ? `<a class="feat glass" href="${f.href}" style="${style}">${inner}</a>`
-      : `<button type="button" class="feat glass" data-soon="${esc(f.title)}" style="${style}">${inner}</button>`;
-  }
-
   let celebrate = false;          // confetti the first time a deck is saved
-
-  // The hour in Dhaka, for the greeting
-  function greeting() {
-    const h = new Date(Date.now() + 6 * 3600 * 1000).getUTCHours();
-    return h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
-  }
 
   function homeLiveHTML() {
     const live = K.track.sitting();
@@ -1217,7 +1172,7 @@
       </div>
       <ul class="cont-list">
         ${rows.map(({ s, total, done, next }) => `
-          <li class="cont-row" style="--c:${look(s.key).c}">
+          <li class="cont-row" style="--c:${look(s.key).c}" data-score="${done}/${total}">
             <span class="cont-icon">${icon(s.key)}</span>
             <span class="cont-main">
               <span class="cont-name">${esc(s.name)}</span>
@@ -1259,30 +1214,53 @@
     toast('Hidden. Bring it back in Settings.');
   });
 
-  function viewHome(user) {
-    const p = user.profile;
-    const board = C.board(p.board);
-    const level = C.level(p.board, p.level);
-    const group = p.group ? C.group(p.group) : null;
-    const today = K.track.dayDate(K.track.dayKey()).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  // A single live sidebar for town and every house. Keep it inside #app
+  // so the original delegated study actions and keyboard behavior still work.
+  function updateLedger(user){
+    if(!user||!document.body.classList.contains('has-ledger'))return;
+    let rail=app.querySelector('.ledger');
+    if(!rail){
+      rail=document.createElement('aside');rail.className='ledger';
+      rail.setAttribute('aria-label','Study progress');
+      rail.innerHTML=`<button class="rail-toggle" aria-expanded="false" aria-controls="rail-content">Stats</button>
+        <div class="rail-body" id="rail-content">
+        <section class="log-page day-page" aria-labelledby="w-today"></section>
+        <section class="log-page next-page" aria-labelledby="w-cont"></section></div>`;
+      const toggle=rail.querySelector('button');
+      toggle.onclick=()=>{const state=rail.classList.toggle('expanded');toggle.setAttribute('aria-expanded',String(state));toggle.textContent=state?'Close':'Stats'};
+      rail.addEventListener('keydown',e=>{if(e.key==='Escape'&&rail.classList.contains('expanded'))toggle.click()});
+      app.append(rail)
+    }
+    function patch(name,markup){
+      const node=rail.querySelector(name);
+      if(node._last===markup)return;
+      node._last=markup;node.innerHTML=markup
+    }
+    patch('.day-page',homeTodayHTML());
+    patch('.next-page',homeContinueHTML(user));
+    const count=K.track.tasksOn(K.track.dayKey()).length;
+    const compact=rail.querySelector('.rail-toggle');
+    compact.dataset.today=String(count);
+    compact.title=count+' planned today. Show study progress';
+  }
 
+  function viewHome(user) {
+    const today=K.track.dayDate(K.track.dayKey()).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
     app.innerHTML = topbar(user) + `
-      <main class="home enter">
-        <header class="home-head">
-          <div>
-            <p class="home-date">${esc(today)}. ${esc(board.name)}, ${esc(level.name)}${group ? `, ${esc(group.name)} group` : ''}</p>
-            <h1 class="home-hi" tabindex="-1">${esc(greeting())}, ${esc(user.nickname)}</h1>
-          </div>
-          <div class="home-head-act" data-home="live">${homeLiveHTML()}</div>
-        </header>
-        ${K.track.settings().guide ? guideHTML() : ''}
-        <div class="home-grid">
-          <nav class="home-nav" aria-label="Features">${features(user).map(featureButton).join('')}</nav>
-          <section class="w w-today" aria-labelledby="w-today" data-home="today">${homeTodayHTML()}</section>
+      <main class="home">
+        <h1 class="sr-only" tabindex="-1">Brookvale</h1>
+        <section id="village" aria-label="Study village"></section>
+        <div class="date-sign plank"><b>Brookvale</b><span>${esc(today)}</span></div>
+        <aside class="journal" hidden>
+         <div class="sheet">
+          <header>Study journal<button id="close-book">Close</button></header>
+          <div data-home="live">${homeLiveHTML()}</div>
           <section class="w w-week" aria-labelledby="w-week" data-home="week">${homeWeekHTML()}</section>
-          <section class="w w-cont" aria-labelledby="w-cont" data-home="cont">${homeContinueHTML(user)}</section>
-        </div>
+          ${K.track.settings().guide ? guideHTML() : ''}
+         </div>
+        </aside>
       </main>`;
+    Village.mount(features(user),user);
     K.pages.tips(app.querySelector('main'));
 
     if (celebrate) {
@@ -1291,7 +1269,7 @@
     }
   }
 
-  // Home's panels update in place, so the glass cards are never rebuilt
+  // Home's panels update in place, without resetting the camera
   K.pages.home = {
     refresh(user, why) {
       if (why === 'board') return;
@@ -1303,11 +1281,9 @@
         part('live').innerHTML = live;
         part('live').dataset.html = live.replace(/data-live-clock>[^<]*</, '');
       }
-      part('today').innerHTML = homeTodayHTML();
+
       part('week').innerHTML = homeWeekHTML();
-      part('cont').innerHTML = homeContinueHTML(user);
-      const sub = main.querySelector('a.feat[href="#focus"] .feat-sub');
-      if (sub) sub.textContent = K.track.sitting() ? 'A sitting is running' : 'Timed study that counts';
+
     }
   };
 
@@ -1324,17 +1300,26 @@
         <div class="deck-head">
           <div>
             <h1 tabindex="-1">My Subjects</h1>
-            <p class="lede">${esc(board.name)}, ${esc(level.name)}${group ? `, ${esc(group.name)} group` : ''}. Flip a card to see its syllabus topics, then tap a topic to study it.</p>
+            <p class="lede">${esc(board.name)}, ${esc(level.name)}${group ? `, ${esc(group.name)} group` : ''}. Open a vault to see your papers and study a topic.</p>
           </div>
           <div class="actions">
-            <a class="btn btn-ghost" href="#home">Back to home</a>
+            <a class="btn btn-ghost" href="#home">Back to town</a>
             <a class="btn btn-ghost" href="#learn">My Learning</a>
             <button type="button" class="btn btn-ghost" data-action="edit">Edit deck</button>
           </div>
         </div>
-        <ul class="card-grid" style="--card-h:${cardHeight(subjects)}px">
-          ${subjects.map((s) => cardHTML(s, { levelName: level.name, study: { board: p.board, level: p.level } })).join('')}
-        </ul>
+        <div class="vaults">
+          ${subjects.map((s,i)=>`<details class="vault" style="--c:${look(s.key).c}">
+            <summary><span class="chest" aria-hidden="true"></span>
+            <span><span class="card-name">${esc(s.name)}</span><small>${esc(s.code||level.name)} · ${plural(s.topicCount||0,'topic','topics')}</small></span>
+            <b></b></summary>
+            <div class="vault-body">
+            ${s.note?`<p>${esc(s.note)}</p>`:''}
+            ${s.buildsOn?`<p>Builds on AS ${esc(s.buildsOn.join(', '))}</p>`:''}
+            ${s.papers?`<div class="paper-list">${s.papers.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}
+            ${topicsHTML(s,{board:p.board,level:p.level})}
+            </div></details>`).join('')}
+        </div>
       </main>`;
   }
 
@@ -1409,14 +1394,14 @@
             <p class="lede">${esc(level.name)} notes for every topic in your deck. Each topic has key points, flashcards and a short quiz. Tick a topic when you have it done.</p>
           </div>
           <div class="actions">
-            <a class="btn btn-ghost" href="#home">Back to home</a>
+            <a class="btn btn-ghost" href="#home">Back to town</a>
           </div>
         </div>
         <div class="learn-tools">
           <label class="learn-search">
             <span class="sr-only">Find a topic</span>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-            <input type="search" id="learn-q" placeholder="Find a topic, e.g. moles or vectors" autocomplete="off">
+            <input type="search" id="learn-q" placeholder="Find a topic" autocomplete="off">
           </label>
           <nav class="chips" aria-label="Jump to a subject">
             ${subjects.map((s) => `<a class="chip" href="#learn" data-jump="learn-${esc(s.key)}" style="--c:${look(s.key).c}">${esc(s.name)}</a>`).join('')}
@@ -1545,18 +1530,10 @@
 
   /* ---------- Buttons that work on every screen (and in the top bar) ---------- */
   const onClick = (e) => {
-    // Let the ripple on a glass home button show for a moment before the page changes
-    const glassLink = e.target.closest('a.feat');
-    if (glassLink && !reducedMotion && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
-      e.preventDefault();
-      const href = glassLink.getAttribute('href');
-      setTimeout(() => { location.hash = href; }, 180);
-      return;
-    }
-
     const tick = e.target.closest('[data-tick]');
     if (tick) {
       const on = K.track.toggleTick(tick.dataset.tick);
+      updateLedger(S.currentUser());
       tick.setAttribute('aria-pressed', String(on));
       const panel = tick.closest('.learn-panel');
       if (panel) {
@@ -1649,12 +1626,6 @@
   };
   app.addEventListener('click', onClick);
   if (barSlot) barSlot.addEventListener('click', onClick);
-
-  // With reduced motion the wallpaper stays as a still picture
-  if (wallpaper && reducedMotion) {
-    wallpaper.removeAttribute('autoplay');
-    wallpaper.pause();
-  }
 
   // Shared with the pages in js/pages/ and the timer in js/timer.js
   K.ui = {

@@ -130,10 +130,8 @@
 
         <section class="panel set-section" aria-labelledby="set-display">
           <h2 class="set-h" id="set-display">Display and messages</h2>
-          ${toggle('wallpaper', set.wallpaper, 'Wallpaper video', 'Play the space wallpaper. Turn it off to save battery; a still picture shows instead.')}
-          ${toggle('glass', set.glass, 'Glass motion', 'Glass edges stretch towards the pointer and a droplet follows it.')}
           ${toggle('awards', set.awards, 'Award messages', 'A message for every 10 day streak and every top grade.')}
-          ${toggle('guide', set.guide, 'Quick guide on Home', 'Show "How Deckademy works" at the top of Home.')}
+          ${toggle('guide', set.guide, 'Quick guide on Home', 'Show "How Deckademy works" in the journal.')}
         </section>
 
         ${admin ? '' : `
@@ -183,14 +181,6 @@
       const on = btn.getAttribute('aria-checked') !== 'true';
       btn.setAttribute('aria-checked', String(on));
       T.setSetting(btn.dataset.setting, on);
-      if (btn.dataset.setting === 'glass') {
-        K.liquidGlass.mountAll(document, '.glass', { motion: on && !(K.a11y && K.a11y.quiet()) });
-      }
-      if (btn.dataset.setting === 'wallpaper') {
-        const v = document.getElementById('wallpaper');
-        if (v && on && !ui.reducedMotion && !(K.a11y && K.a11y.quiet())) v.play().catch(() => {});
-        if (v && !on) v.pause();
-      }
     }));
 
     // Google Calendar

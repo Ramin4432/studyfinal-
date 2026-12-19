@@ -1,4 +1,6 @@
-# Deckademy: build your study deck
+# Deckademy • Brookvale
+
+Open Play.html for the local demo. For accounts use index.html. Read START_HERE.txt for the village controls.
 
 Accounts, exam board, level and subject setup; My Learning with notes, flashcards and a quiz for every syllabus topic;
 and the study tracker from the shared database: Timer (with pause and a big screen), My Calendar, and My Progress
@@ -75,7 +77,7 @@ permission runs out after 7 days (connect again).
 - **Smooth updates:** a change only redraws what really changed (Postgres returns records with their fields in a
   different order, which used to look like a change). The top bar is drawn once and kept. Timer, My Calendar and
   My Progress update only the part that changed: starting, pausing or stopping the timer never redraws the page or
-  rebuilds the glass pod, and another student's timer only moves the board. The screen is never redrawn while you type,
+  rebuilds the timer panel, and another student's timer only moves the board. The screen is never redrawn while you type,
   click or drag, and the deck you are picking stays on the device until you save it.
 
 ## What it does
@@ -85,12 +87,7 @@ permission runs out after 7 days (connect again).
 3. **Level:** O Level, AS Level or A2 Level.
 4. **Build your deck:** every subject is a collectible card showing its syllabus code, papers and topic count.
    Tap a card to add it, flip it to read the syllabus topics. Added cards fly into the deck tray.
-5. **Home:** a greeting with the date and the deck, and **Start a sitting** (or the running clock, which opens Timer).
-   The six features as glass cards in a 3 by 2 grid, beside three panels: **Today** (today's events and tasks from
-   My Calendar, and how many wait in Pending), **This week** (study time per day, Monday to Sunday, against the daily
-   goal, with the week's total, the streak and today against the goal) and **Pick up where you left off** (each
-   subject's topics done, with **Study next** opening the next topic). The panels update in place.
-   **My Subjects** shows the deck, with confetti the first time it is saved.
+5. **Brookvale** is the home screen. Use the map to walk to a building and the journal to view today, this week and your next topic. The Bank lists subjects in expandable vaults.
 6. **My Learning:** every topic in the deck, grouped by subject, with a search box. Each topic opens a study screen with three modes:
    - **Notes:** the key points for the topic.
    - **Flashcards:** tap or press Space to flip; arrows or the buttons move through the set; Shuffle mixes them.
@@ -106,7 +103,7 @@ permission runs out after 7 days (connect again).
    file, one note per line. Flashcards upload from a `.csv` or `.txt` file, one card per line: the question, a comma,
    then the answer (a tab, ` | ` or ` - ` works too; quotes are fine for answers with commas). Yours are marked "Yours".
    The quiz progress bar is in the subject's colour.
-7. **Top bar:** liquid glass, on every screen. The app name, the **day streak** (opens My Progress) and the
+7. **Top bar:** account controls on every screen. The app name, the **day streak** (opens My Progress) and the
    **account menu**: Settings, Change board or subjects, Log out.
 8. **Timer:** a timer for one sitting on one subject. Flip between **Deep focus** and **Casual studying** while it runs,
    and **Pause** and **Resume** it (the clock stands still in the shared database too); stopping saves each mode as its own
@@ -150,7 +147,7 @@ permission runs out after 7 days (connect again).
 11. **Streak and awards:** a day counts when you save a session, finish a quiz or tick a topic. Today still counts
     until midnight. A message (with confetti) appears for every 10 day streak.
 12. **Settings:** sync state and Sync now, change password (the shared password too), change deck, daily study goal,
-    wallpaper video on or off, glass motion on or off, award messages on or off, clear Deckademy records.
+    award messages on or off, clear Deckademy records.
     Accounts are deleted by the shared admin, not here.
 13. **Admin:** the same admin account as the shared database, recognised by a SHA-256 code so no file names it
     (`ADMIN_HASH` in `js/store.js`). The admin picks no board, level or subjects and goes straight to the Admin
@@ -252,8 +249,8 @@ The sample students are not on the shared roster, so the shared database boards 
 
 The Aa button in the top bar (every screen, the log-in page too) and Settings > Accessibility:
 * **Text size:** Normal, Large (112.5%), Largest (125%). Every size in styles.css is in rem, so the whole app scales.
-* **High contrast:** solid panels, white text and lines, a yellow focus ring, no wallpaper.
-* **Calm motion:** no animations, wallpaper video or glass motion.
+* **High contrast:** stronger text and panel contrast.
+* **Calm motion:** reduced animation.
 Kept on the device and, for a student, in their account. Applied before the first paint (a short script in index.html).
 
 ## Music (no setup)
@@ -314,34 +311,25 @@ against your textbook or teacher."
 
 ## Look and effects
 
-- **Calm palette:** slate and charcoal surfaces, muted steel blue accents and cool off-white text. No neon and no
-  glows. The colours are the tokens at the top of `css/styles.css`; spacing steps are `--sp-1` to `--sp-7`.
-- **Subject colours** are eight calm tones (blue, clay, teal, sand, rose, sage, violet, olive) in `js/app.js`
-  (`SUBJECT_LOOK`). They were checked as a set on the panel colour: each clears 3:1 contrast, and subjects that sit
-  side by side in a usual deck can be told apart, colour blindness included. Each always comes with its name.
-- **Wallpaper:** the Spaceman live wallpaper, kept quiet: grey, lower contrast and darker (the `filter` on `.wallpaper`),
-  tinted slate blue (`.wallpaper-tint`) and dimmed behind the screens (`.wallpaper-dim`). It loops for 29 seconds at
-  60 fps (`media/wallpaper.mp4`, with `media/wallpaper.webm` as a fallback and `media/wallpaper.jpg` while it loads).
-  The artwork belongs to its creator; it is included for private use only.
-- **Glass:** the top bar, the home cards and the timer pod are liquid glass (almost clear, frosting on hover; in Chrome
-  and Edge the rim bends the wallpaper like a thick lens; edges stretch towards the pointer, a droplet follows it and a
-  press sends a ripple). Nothing moves while the pointer is away.
-- **Buttons:** white for the main action, dark blue for the rest, outlined for quieter ones.
+- The Brookvale theme uses canvas sprites, a scrolling map and timber menus. Controls are listed in START_HERE.txt.
 - **Timer pod:** title and subject, the clock, the mode, then the sitting's buttons (Pause, Stop and save), the other
   views (Big screen, Pop out timer), and Discard on its own under a line, so it is hard to press by mistake.
 - **Charts:** one blue for bars and a single blue ramp for the month calendar (steps checked for even lightness and
   contrast); each person's colour is shown toned down on the boards.
 - **Study screen:** a panel over a blurred page in the subject's colour. Flashcards flip in 3D; wrong answers shake;
   the score fills a ring. On phones it slides up from the bottom.
-- With reduced motion turned on, the wallpaper stays still and other animation stops.
+- With reduced motion turned on, the entrance transition is skipped.
 
 ## Files
 
 | File | What it does |
 |---|---|
-| `index.html` | The single page and the wallpaper video. Loads the CSS and the scripts. |
-| `media/` | The wallpaper loop (WebM and MP4) and its still picture. |
-| `css/styles.css` | All styling and animations. Colours and fonts are at the top. |
+| `js/valley.js` | Terrain, buildings, characters, movement costs and pathfinding. |
+| `js/village.js` | Home controls, entry animation and house menus. |
+| `css/village.css` | Village and interior theme. |
+| `Play.html` | Sample student demo with separate local progress. |
+| `index.html` | The main account page. Loads the CSS and the scripts. |
+| `css/styles.css` | Base component styles. Colours and fonts are at the top. |
 | `js/pages/plan.js` | The last-minute exam planner (#plan): three past papers read by the AI, then a day-by-day plan. |
 | `js/curriculum.js` | All boards, levels, subjects, papers and topics. Edit this file to fix syllabus data. |
 | `js/vendor/supabase.js` | The Supabase client library (v2), saved here so the app opens offline. MIT licence in `supabase-LICENSE.txt`. |
@@ -350,7 +338,6 @@ against your textbook or teacher."
 | `js/notes/_core.js` | The notes library and the key format. |
 | `js/notes/*.js` | Notes, flashcards and quizzes, one file per subject family (o-physics, al-chem-organic and so on). |
 | `js/study.js` | The study screen: notes, flashcards and quiz. |
-| `js/liquid-glass.js` | The liquid glass on the top bar, the home buttons and the timer pod: stretching edges, droplet, ripples and rim refraction. |
 | `js/track.js` | Study records in the shared format: timer (with pause), sessions, tests, grades and papers, awards; plus streak, calendar tasks, your own notes and flashcards, notebook, topic ticks and settings. |
 | `js/timer.js` | The running timer on every screen: the dock, the pop-out window and the clock in the tab title. |
 | `js/bigscreen.js` | The big screen: the clock and today's tasks, full screen on near black. |

@@ -3,12 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Deckademy: build your study deck for O Level, AS, A2, SSC and HSC.">
+  <meta name="description" content="Deckademy • Brookvale for O Level, AS, A2, SSC and HSC.">
   <meta name="theme-color" content="#0E141C">
-  <title>Deckademy: build your study deck</title>
-  <meta name="claude:search" content="A study space for school students styled as a collectible card game in deep space. Students create an account, pick their exam board (Cambridge, Oxford AQA, Pearson Edexcel or NCTB), their level and their subjects; each subject becomes a holographic card that tilts, flips to show syllabus topics and flies into their deck. An animated space wallpaper plays behind everything; the home screen puts the feature buttons on either side of it. Calm slate and muted blue surfaces with off-white text; the wallpaper is a quiet, desaturated slate blue.">
+  <title>Deckademy • Brookvale</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230E141C'/%3E%3Crect x='5' y='8' width='14' height='19' rx='4' fill='none' stroke='%23FF70C8' stroke-width='2.2' transform='rotate(-12 12 17)'/%3E%3Crect x='13' y='5' width='14' height='19' rx='4' fill='%230E151E' stroke='%2327EE92' stroke-width='2.2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/styles.css?v=11b">
+  <link rel="stylesheet" href="css/styles.css?v=brook">
   <!-- Accessibility choices (js/a11y.js) applied before the first paint -->
   <script>
     try {
@@ -20,18 +19,10 @@
       }
     } catch (e) {}
   </script>
+  <link rel="stylesheet" href="css/village.css">
+  <link rel="stylesheet" href="css/pixel.css">
 </head>
 <body>
-  <!-- The animated wallpaper: a 29 second seamless loop of the Spaceman live wallpaper.
-       MP4 first (smaller, plays in Chrome, Edge, Firefox and Safari); WebM as a fallback. -->
-  <video class="wallpaper" id="wallpaper" autoplay muted loop playsinline preload="auto"
-         poster="media/wallpaper.jpg" disablepictureinpicture aria-hidden="true">
-    <source src="media/wallpaper.mp4" type="video/mp4">
-    <source src="media/wallpaper.webm" type="video/webm">
-  </video>
-  <div class="wallpaper-tint" aria-hidden="true"></div>
-  <div class="wallpaper-dim" aria-hidden="true"></div>
-
   <!-- The top bar: drawn once and kept, so it never flickers as screens change -->
   <div id="bar-slot"></div>
 
@@ -85,7 +76,7 @@
   <script src="js/notes/o-physics.js?v=11b"></script>
   <script src="js/hard-bank.js?v=11b"></script>
   <script src="js/study.js?v=11b"></script>
-  <script src="js/liquid-glass.js?v=11b"></script>
+
   <!-- Study records, the timer and the pages ported from the shared database -->
   <script src="js/track.js?v=11b"></script>
   <script src="js/papers.js?v=11b"></script>
@@ -120,13 +111,15 @@
   <script src="js/pages/notebook.js?v=11b"></script>
   <script src="js/pages/mistakes.js?v=11b"></script>
   <script src="js/pages/progress.js?v=11b"></script>
-  <script src="js/pages/settings.js?v=11b"></script>
+  <script src="js/pages/settings.js?v=brook"></script>
   <script src="js/pages/ai.js?v=11b"></script>
   <script src="js/pages/watch.js?v=11b"></script>
   <script src="js/pages/about.js?v=11b"></script>
   <script src="js/pages/plan.js?v=11b"></script>
   <script src="js/pages/insights.js?v=11b"></script>
-  <script src="js/app.js?v=11b"></script>
+  <script src="js/valley.js?v=harvest"></script>
+  <script src="js/village.js?v=harvest"></script>
+  <script src="js/app.js?v=harvest"></script>
   <!-- <script src="js/arc-gallery.js?v=11b"></script> -->
   <!-- <script src="js/gallery-test.js?v=11b"></script> -->
 </body>
