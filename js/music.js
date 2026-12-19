@@ -95,7 +95,7 @@
   function data() {
     const m = T.settings().music;
     return {
-      links: m && Array.isArray(m.links) ? m.links.filter(valid).slice(0, MAX) : [],
+      links: m && Array.isArray(m.links) ? m.links.filter(valid).filter((l) => l.src !== 'youtube').slice(0, MAX) : [],   // Spotify only
       followTimer: !(m && m.followTimer === false)
     };
   }
@@ -105,6 +105,7 @@
   function add(raw, name) {
     const p = parse(raw);
     if (p.error) return { error: p.error };
+    if (p.src === 'youtube') return { error: 'Only Spotify links work here. Paste a Spotify playlist, album or track link.' };
     const d = data();
     const same = d.links.find((l) => l.src === p.src && l.type === p.type && l.ref === p.ref && (l.start || '') === (p.start || ''));
     if (same) return { error: `That link is already saved, as ${same.name}.`, id: same.id };
