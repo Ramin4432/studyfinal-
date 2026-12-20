@@ -71,7 +71,8 @@ window.StudyApp = window.StudyApp || {};
     const id = slug(name);
     try {
       const roster = (await C().read('roster')) || [];
-      if ((await C().read(gk(id))) || (await C().read(uk(id))) || (Array.isArray(roster) && roster.some((p) => p && (p.id === id || slug(p.name || '') === id)))) {
+      const gOld = await C().read(gk(id)), uOld = await C().read(uk(id));
+      if ((gOld && !gOld.deleted) || (uOld && !uOld.deleted) || (Array.isArray(roster) && roster.some((p) => p && (p.id === id || slug(p.name || '') === id)))) {
         return { ok: false, field: 'name', error: 'That username is taken. Pick another.' };
       }
       const rec = { id, name: id, role, pwHash: await hash(id, password), students: [], createdAt: Date.now() };
@@ -89,6 +90,7 @@ window.StudyApp = window.StudyApp || {};
     if (!id) return { ok: false, field: 'name', error: 'Enter your username.' };
     let rec;
     try { rec = await C().read(gk(id)); } catch (e) { return { ok: false, error: NO_LINK }; }
+    if (rec && rec.deleted) rec = null;
     if (!rec) return { ok: false, field: 'name', error: 'No parent or teacher account has that username. Students log in on the main page.' };
     if (rec.pwHash !== await hash(id, password)) return { ok: false, field: 'password', error: 'Wrong password. Try again.' };
     if (K.store.currentUser()) K.store.logout();
@@ -263,11 +265,32 @@ window.StudyApp = window.StudyApp || {};
     if (t.closest('[data-guard-logout]')) { logout(); location.hash = '#parent'; if (K.ui) K.ui.render(); }
   });
 
+  // Deletes the signed-in parent or teacher account for good (needs the password).
+  // Students who shared with them keep their own accounts.
+  async function deleteAccount(password) {
+    if (!me) return { ok: false, error: 'Log in again first.' };
+    if (me.pwHash !== await hash(me.id, password)) return { ok: false, error: 'That is not your password.' };
+    try { await C().drop(gk(me.id)); } catch (e) { return { ok: false, error: NO_LINK }; }
+    logout();
+    return { ok: true };
+  }
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest && e.target.closest('[data-guard-delete]');
+    if (!b || !me) return;
+    const pw = window.prompt(`Delete the ${ROLES[me.role].toLowerCase()} account "${me.name}" for good? This cannot be undone. Type your password to confirm.`);
+    if (pw == null) return;
+    const res = await deleteAccount(pw);
+    if (!res.ok) { window.alert(res.error); return; }
+    location.hash = 'login';
+    location.reload();
+  });
+
   // For the top bar when a parent or teacher is signed in
   const barHTML = () => (me ? `
     <span class="bar-role-chip">${esc(ROLES[me.role])}: <strong>${esc(me.name)}</strong></span>
     <a class="btn btn-small btn-quiet" href="#about">About</a>
-    <button type="button" class="btn btn-small btn-quiet" data-guard-logout>Log out</button>` : '');
+    <button type="button" class="btn btn-small btn-quiet" data-guard-logout>Log out</button>
+    <button type="button" class="btn btn-small btn-quiet btn-danger" data-guard-delete>Delete account</button>` : '');
 
   // The parent or teacher's AI requests carry their own account
   const aiWho = () => (me ? { user: me.id, hash: me.pwHash, who: 'guardian' } : null);
@@ -282,5 +305,5 @@ window.StudyApp = window.StudyApp || {};
     };
   });
 
-  K.guard = { me: pub, register, login, logout, refreshMe, link, unlink, load, fresh, shareHTML, loadShare, barHTML, aiWho, ROLES, _makeCode: makeCode };
+  K.guard = { me: pub, register, login, logout, deleteAccount, refreshMe, link, unlink, load, fresh, shareHTML, loadShare, barHTML, aiWho, ROLES, _makeCode: makeCode };
 })(window.StudyApp);

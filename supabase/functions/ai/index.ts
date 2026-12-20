@@ -137,7 +137,7 @@ async function checkUser(user: unknown, hash: unknown, who: unknown): Promise<st
   const rec = rows.length ? rows[0] : null;
   if (!rec || !rec.pw || rec.pw !== hash) return "Log in again to use the AI.";
   if (who === "guardian") return null;
-  if (rec.state === "blocked" || rec.state === "pending") return "Your account is not admitted yet.";
+  if (rec.state === "blocked") return "Your account is blocked.";   // no admin approval any more: "pending" is let in
   return null;
 }
 

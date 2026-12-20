@@ -155,11 +155,9 @@ window.StudyApp = window.StudyApp || {};
      here (and in the shared database, so both apps agree). */
   const ADMIN_HASH = 'd24168d685df058e2451dec2c56d12ea4a92a512395d304287b2b46e6ebc6229';
   const adminSeen = new Map();
-  function isAdminId(id) {
-    if (!id) return false;
-    if (!adminSeen.has(id)) adminSeen.set(id, sha256(`asprogress:admin:${slug(id)}`) === ADMIN_HASH);
-    return adminSeen.get(id);
-  }
+  // No admin any more: every account is an ordinary student account
+  function isAdminId() { return false; }
+
 
   /* ---------- Subjects, tidied the way the shared database tidies them ----------
      the shared database renames old maths entries to Statistics 1, gives every
@@ -253,7 +251,7 @@ window.StudyApp = window.StudyApp || {};
   }
 
   const accessOf = (rec) => ({
-    state: (rec.access && rec.access.state) || 'ok',      // no access block: an account from before approval existed
+    state: 'ok',   // no admin: nobody waits for approval or is blocked      // no access block: an account from before approval existed
     perms: Object.assign({}, ALL_PERMS, rec.access && rec.access.perms)
   });
 
@@ -304,7 +302,8 @@ window.StudyApp = window.StudyApp || {};
     try {
       const roster = (await cloud().read('roster')) || [];
       const taken = (p) => p && (p.id === id || (p.name && slug(p.name) === id));
-      if ((Array.isArray(roster) && roster.some(taken)) || (await cloud().read(uk(id)))) {
+      const old = await cloud().read(uk(id));
+      if ((Array.isArray(roster) && roster.some(taken)) || (old && !old.deleted)) {
         return { ok: false, field: 'nickname', error: 'That username is already taken. Log in instead, or pick another.' };
       }
       const used = new Set((Array.isArray(roster) ? roster : []).map((p) => p && p.color));
@@ -314,7 +313,7 @@ window.StudyApp = window.StudyApp || {};
         pwHash: await hashPw(id, password),
         subjects: [], tests: [], sessions: [], praise: [], awards: [], feed: [],
         status: null, lastSeen: Date.now(),
-        access: { state: isAdminId(id) ? 'ok' : 'pending', perms: Object.assign({}, ALL_PERMS) },
+        access: { state: 'ok', perms: Object.assign({}, ALL_PERMS) },
         deck: newDeck()
       };
       await cloud().create(uk(id), rec);
@@ -335,6 +334,7 @@ window.StudyApp = window.StudyApp || {};
     let offline = false;
     try {
       rec = await cloud().read(uk(id));
+      if (rec && rec.deleted) rec = null;
       if (!rec) {
         const roster = (await cloud().read('roster')) || [];
         const hit = (Array.isArray(roster) ? roster : []).find((p) => p && p.name && slug(p.name) === typed);
@@ -388,6 +388,33 @@ window.StudyApp = window.StudyApp || {};
     if (problem) return { ok: false, field: 'next', error: problem };
     const hash = await hashPw(id, next);
     updateRecord((r) => { r.pwHash = hash; });
+    return { ok: true };
+  }
+
+  // Deletes the signed-in account for good: the uploaded files, the sharing
+  // link, the place on the study board and the record itself. Needs the password.
+  async function deleteAccount(password) {
+    const rec = record();
+    if (!rec) return { ok: false, error: 'Log in again to delete your account.' };
+    const id = rec.id || signedInId();
+    if (rec.pwHash && rec.pwHash !== await hashPw(id, password) && rec.pwHash !== shortHash(id, password)) {
+      return { ok: false, field: 'password', error: 'That is not your password.' };
+    }
+    const paths = [];
+    (rec.tests || []).forEach((t) => { if (t && t.pdf && t.pdf.path) paths.push(t.pdf.path); });
+    Object.values((rec.deck && rec.deck.study) || {}).forEach((st) => {
+      ((st && st.files) || []).concat((st && st.papers) || []).forEach((f) => { if (f && f.path) paths.push(f.path); });
+    });
+    try {
+      for (const path of paths) { try { await cloud().removeFile(path); } catch (e) { /* already gone */ } }
+      try { await cloud().drop(`share:${id}`); } catch (e) { /* never shared */ }
+      await cloud().updateRoster((list) => list.filter((p) => !p || p.id !== id));
+      await cloud().drop(uk(id));
+    } catch (e) {
+      return { ok: false, error: 'Could not reach the database, so nothing was deleted. Check the internet connection and try again.' };
+    }
+    cloud().unwatch(uk(id));
+    writeSession(null);
     return { ok: true };
   }
 
@@ -497,7 +524,7 @@ window.StudyApp = window.StudyApp || {};
     register, login, logout, refresh, currentUser,
     getDraft, saveDraft, startEdit, discardDraft, commitDraft,
     saveScore, scores, changePassword, clearStudy,
-    dayKey, record, updateRecord, slug, isAdminId, viewOf,
+    dayKey, record, updateRecord, slug, isAdminId, viewOf, deleteAccount,
     normalise: (raw) => (raw ? withDefaults(JSON.parse(JSON.stringify(raw))) : null),   // another student's full record, for the parent and teacher view
     _sha256: sha256 // exposed only so the fallback can be tested
   };

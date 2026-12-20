@@ -313,6 +313,22 @@ window.StudyApp = window.StudyApp || {};
     setOnline(true);
   }
 
+  // Removes a row for good (an account being deleted). If the database does
+  // not allow deleting, the row is emptied to { deleted: true } instead, which
+  // the app treats as no account. The copy kept in this browser goes too.
+  async function drop(key) {
+    if (!client) throw new Error('Supabase is not loaded');
+    const { error } = await client.from(TABLE).delete().eq('key', key);
+    if (error) await write(key, { deleted: true, at: Date.now() });
+    else {
+      const { data } = await client.from(TABLE).select('key').eq('key', key);
+      if (data && data.length) await write(key, { deleted: true, at: Date.now() });   // a delete the rules silently skipped
+    }
+    delete rows[key];
+    delete lastWrite[key];
+    try { localStorage.removeItem(CACHE_PREFIX + key); } catch (e) { /* blocked */ }
+  }
+
   // Read, change and write back the shared roster row in one go
   async function updateRoster(change) {
     const current = (await read('roster')) || [];
@@ -380,7 +396,7 @@ window.StudyApp = window.StudyApp || {};
     get, peek, put, pull, adopt, create, read, updateRoster, push, flushAll,
     revision: () => revision, same,
     watch, unwatch, on, state, onStatus: (f) => { statusSubs.add(f); return () => statusSubs.delete(f); },
-    fileUrl, uploadFile, removeFile, merge,
+    fileUrl, uploadFile, removeFile, merge, drop,
     url: SUPABASE_URL, key: SUPABASE_KEY      // for the AI server function (js/ai.js)
   };
 })(window.StudyApp);

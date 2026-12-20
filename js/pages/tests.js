@@ -120,7 +120,7 @@
                   <label><span class="sr-only">Year</span><select class="f-input f-mid" name="year">${years.map((y) => `<option${y === defaultYear ? ' selected' : ''}>${y}</option>`).join('')}</select></label>
                 </div>
                 <div class="marks paper-pick">
-                  <label><span class="sr-only">Paper</span><select class="f-input f-mid" name="paper"></select></label>
+                  <label><span class="sr-only">Paper</span><select class="f-input f-mid" name="component"></select></label>
                   <label class="paper-other" hidden><span class="sr-only">Paper name</span><input class="f-input f-mid" name="paperOther" maxlength="40" placeholder="e.g. Paper 4"></label>
                   ${K.papers.hasVariants() ? `<label><span class="sr-only">Variant</span><select class="f-input f-mid" name="variant">${K.papers.VARIANTS.map((v) => `<option value="${v}"${(edit && Number(edit.variant) || 1) === v ? ' selected' : ''}>Variant ${v}</option>`).join('')}</select></label>` : ''}
                 </div>` : `
@@ -310,7 +310,7 @@
     // Yearly: the written papers of the chosen subject, and "Other" for one not listed
     function fillPapers() {
       if (kind !== 'yearly') return;
-      const sel = form.querySelector('select[name="paper"]');
+      const sel = form.querySelector('select[name="component"]');
       const other = form.querySelector('.paper-other');
       const keep = sel.value || (edit && edit.subject === form.subject.value ? edit.paper || '' : '');
       const papers = K.papers.list(form.subject.value);
@@ -324,8 +324,8 @@
     fillTopics();
     fillPapers();
     live();
-    form.subject.addEventListener('change', () => { if (form.topic) form.topic.value = ''; if (form.querySelector('select[name="paper"]')) form.querySelector('select[name="paper"]').value = ''; fillTopics(); fillPapers(); });
-    const paperSel = form.querySelector('select[name="paper"]');
+    form.subject.addEventListener('change', () => { if (form.topic) form.topic.value = ''; if (form.querySelector('select[name="component"]')) form.querySelector('select[name="component"]').value = ''; fillTopics(); fillPapers(); });
+    const paperSel = form.querySelector('select[name="component"]');
     if (paperSel) paperSel.addEventListener('change', () => {
       const other = form.querySelector('.paper-other');
       other.hidden = paperSel.value !== '__other';
@@ -368,7 +368,7 @@
         topic, topicId,
         sitting: form.sitting ? form.sitting.value : '',
         year: form.year ? form.year.value : '',
-        paper: kind !== 'yearly' ? '' : form.querySelector('select[name="paper"]').value === '__other' ? form.paperOther.value : form.querySelector('select[name="paper"]').value,
+        paper: kind !== 'yearly' ? '' : form.querySelector('select[name="component"]').value === '__other' ? form.paperOther.value : form.querySelector('select[name="component"]').value,
         variant: form.variant ? form.variant.value : '',
         score: form.score.value === '' ? NaN : form.score.value,
         outOf: form.outOf.value === '' ? NaN : form.outOf.value,

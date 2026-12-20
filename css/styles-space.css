@@ -2339,7 +2339,7 @@ body.has-big { overflow: hidden; }
 .paper-page { max-width: 100%; height: auto; background: #fff; border-radius: 4px; box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.8); }
 .paper-wait { padding: 30px 12px; font-weight: 700; color: var(--muted); }
 .paper-empty { display: grid; gap: 6px; padding: 40px 16px; text-align: center; color: #C9CDD4; font-weight: 600; }
-.paper-name { margin-left: 8px; font-weight: 600; opacity: 0.7; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.paper-name { margin-left: 8px; font-weight: 600; opacity: 0.88; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rec-file { display: grid; }
 .rec-file .f-input { padding: 10px 12px; }
 
@@ -3731,3 +3731,13 @@ html.a11y-contrast .ab-card { background: #0B1016; border-color: #fff; }
 .qz-model { white-space: pre-line; }
 .qz-working { white-space: pre-line; color: var(--muted); }
 .qz-src { font-size: .8rem; color: var(--muted); margin-top: 6px !important; }
+
+/* ---------- Registration: student, parent or teacher ---------- */
+.role-pick { border: 0; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; }
+.role-pick .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-radio { position: relative; }
+.chip-radio input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.chip-radio span { display: inline-block; padding: 8px 18px; border-radius: 999px; border: 1px solid var(--line-soft, rgba(255,255,255,.2)); font-weight: 600; }
+.chip-radio input:checked + span { background: var(--cream, #f4efe3); color: #121a24; border-color: transparent; }
+.chip-radio input:focus-visible + span { outline: 3px solid var(--accent, #8FB4DE); outline-offset: 2px; }
+.role-pick .hint { margin: 0; }

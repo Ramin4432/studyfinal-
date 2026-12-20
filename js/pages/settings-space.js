@@ -147,7 +147,16 @@
             </div>
             <button type="button" class="btn btn-small btn-danger" data-clear>Clear records</button>
           </div>
-          <p class="hint">To delete the account itself, ask the admin.</p>
+          <details class="set-delete">
+            <summary class="btn btn-small btn-danger">Delete my account</summary>
+            <form class="set-del" novalidate>
+              <p class="set-row-title">Delete your account for good</p>
+              <p class="hint">This deletes everything: your record, tests and uploaded papers, notes, sessions and calendar, your place on the study board, and any sharing with parents or teachers. It cannot be undone.</p>
+              ${ui.field({ id: 'delpw', label: 'Type your password to confirm', type: 'password', autocomplete: 'current-password' })}
+              <p class="form-error" role="alert" hidden></p>
+              <div class="set-actions"><button type="submit" class="btn btn-danger">Delete my account</button></div>
+            </form>
+          </details>
         </section>`}
       </main>`;
 
@@ -170,6 +179,30 @@
       ui.showErrors(form, {});
       form.reset();
       ui.toast('Password changed.');
+    });
+
+    // Delete the account
+    const del = main.querySelector('.set-del');
+    if (del) del.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pw = del.delpw.value;
+      if (!pw) return ui.showErrors(del, { delpw: 'Type your password.' });
+      const button = del.querySelector('button[type="submit"]');
+      if (!button.dataset.armed) {
+        button.dataset.armed = '1';
+        button.textContent = 'Press again to delete everything';
+        setTimeout(() => { if (document.contains(button)) { delete button.dataset.armed; button.textContent = 'Delete my account'; } }, 6000);
+        return;
+      }
+      button.disabled = true;
+      button.textContent = 'Deleting…';
+      const res = await K.store.deleteAccount(pw);
+      if (!res.ok) {
+        button.disabled = false; delete button.dataset.armed; button.textContent = 'Delete my account';
+        return ui.showErrors(del, res.field ? { delpw: res.error } : { form: res.error });
+      }
+      ui.toast('Your account has been deleted.');
+      location.hash = 'login';
     });
 
     // Daily goal

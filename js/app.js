@@ -93,7 +93,6 @@
     learn: viewLearn,
     // Pages in js/pages/: Timer, My Calendar, My Progress and Settings
     waiting: viewWaiting,
-    admin: (user) => K.pages.admin(user),
     focus: (user) => K.pages.focus(user),
     calendar: (user) => K.pages.calendar(user),
     progress: (user) => K.pages.progress(user),
@@ -528,6 +527,10 @@
       const button = form.querySelector('button[type="submit"]');
       button.disabled = true;
       const result = await S.login(nickname, password);
+      if (!result.ok && K.guard) {                      // a parent or teacher can log in here too
+        const g = await K.guard.login(nickname, password);
+        if (g.ok) { button.disabled = false; return go('watch'); }
+      }
       button.disabled = false;
       if (!result.ok) return showErrors(form, { [result.field || 'form']: result.error });
       const me = S.currentUser();
@@ -543,13 +546,20 @@
       <main class="page auth enter">
         <section class="panel auth-panel">
           <h1 tabindex="-1">Start your study deck</h1>
-          <p class="lede">Your subjects, papers and topics in one place. The admin admits new accounts before you start.</p>
+          <p class="lede">Your subjects, papers and topics in one place.</p>
           ${storageWarning()}
           <form id="register-form" novalidate>
+            <fieldset class="role-pick">
+              <legend class="f-label">I am a</legend>
+              <div class="chips">
+                ${[['student', 'Student'], ['parent', 'Parent'], ['teacher', 'Teacher']].map(([v, t], i) => `<label class="chip-radio"><input type="radio" name="role" value="${v}"${i ? '' : ' checked'}><span>${t}</span></label>`).join('')}
+              </div>
+              <p class="hint" data-role-hint>Track your own subjects, papers and study time.</p>
+            </fieldset>
             ${field({ id: 'nickname', label: 'Username', hint: 'Not your real name. 3 to 16 letters, numbers or underscores.', autocomplete: 'username' })}
             ${field({ id: 'password', label: 'Password', hint: 'Make up a new one just for this app.', type: 'password', autocomplete: 'new-password', meter: true })}
             ${field({ id: 'confirm', label: 'Type the password again', type: 'password', autocomplete: 'new-password' })}
-            ${colourPicker('colour', S.COLOURS[0].c, 'Pick your colour', 'It marks you on the study board and in the top bar. You can change it later in Settings.')}
+            <div data-student-only>${colourPicker('colour', S.COLOURS[0].c, 'Pick your colour', 'It marks you on the study board and in the top bar. You can change it later in Settings.')}</div>
             <p class="form-error" role="alert" hidden></p>
             <button type="submit" class="btn btn-primary">Create account</button>
           </form>
@@ -560,6 +570,12 @@
 
     const form = document.getElementById('register-form');
     const meter = document.getElementById('m-password');
+    const ROLE_HINT = { student: 'Track your own subjects, papers and study time.', parent: 'See the progress of your children once they share with you. Read only.', teacher: 'See the progress of your students once they share with you. Read only.' };
+    const roleOf = () => (form.querySelector('input[name="role"]:checked') || {}).value || 'student';
+    form.querySelectorAll('input[name="role"]').forEach((r) => r.addEventListener('change', () => {
+      form.querySelector('[data-role-hint]').textContent = ROLE_HINT[roleOf()];
+      form.querySelector('[data-student-only]').hidden = roleOf() !== 'student';
+    }));
     form.password.addEventListener('input', () => {
       const s = strength(form.password.value);
       meter.dataset.level = s.level;
@@ -585,11 +601,20 @@
 
       const button = form.querySelector('button[type="submit"]');
       button.disabled = true;
+      const role = roleOf();
+      if (role !== 'student') {                         // parent or teacher: a read-only viewer account (js/guard.js)
+        const res = await K.guard.register(nickname, password, role);
+        button.disabled = false;
+        if (!res.ok) return showErrors(form, { [res.field === 'name' ? 'nickname' : 'form']: res.error });
+        return go('watch');
+      }
       const picked = form.querySelector('input[name="colour"]:checked');
       const result = await S.register(nickname, password, picked ? picked.value : null);
       button.disabled = false;
       if (!result.ok) return showErrors(form, { [result.field || 'form']: result.error });
-      go('waiting');
+      const me = S.currentUser();
+      K.board.load(true);
+      go(startPath(me));
     });
   }
 
