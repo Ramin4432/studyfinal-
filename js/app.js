@@ -265,11 +265,26 @@
   let pointerDown = false;
   document.addEventListener('pointerdown', () => { pointerDown = true; }, true);
   ['pointerup', 'pointercancel'].forEach((ev) => document.addEventListener(ev, () => setTimeout(() => { pointerDown = false; }, 0), true));
+  // A picked file or half-filled marks form is never redrawn away. Choosing a
+  // file opens the system picker, and data arriving meanwhile used to redraw
+  // the form and drop the file.
+  let picking = 0;
+  const isFile = (t) => t && t.matches && t.matches('input[type="file"]');
+  document.addEventListener('click', (e) => { if (isFile(e.target)) picking = Date.now(); }, true);
+  ['change', 'cancel'].forEach((ev) => document.addEventListener(ev, (e) => { if (isFile(e.target)) picking = 0; }, true));
+  window.addEventListener('focus', () => { if (picking) setTimeout(() => { picking = 0; }, 1500); });
+  ['input', 'change'].forEach((ev) => document.addEventListener(ev, (e) => {
+    const f = e.target.closest && e.target.closest('form.rec-form');
+    if (f) f.dataset.dirty = '1';
+  }, true));
+  const holding = () => Boolean((picking && Date.now() - picking < 600000)
+    || [...app.querySelectorAll('main input[type="file"]')].some((i) => i.files && i.files.length)
+    || app.querySelector('main form.rec-form[data-dirty]'));
   function redrawForData() {
     const menu = document.getElementById('bar-menu');
     const page = K.pages && K.pages[document.body.dataset.screen];
     const patches = page && typeof page.refresh === 'function';
-    if ((typing() && !patches) || pointerDown || K.study.isOpen() || (menu && !menu.hidden) || document.body.classList.contains('is-dragging')) {
+    if ((typing() && !patches) || holding() || pointerDown || K.study.isOpen() || (menu && !menu.hidden) || document.body.classList.contains('is-dragging')) {
       staleView = true;
       refreshStreak();
       if (K.timer) K.timer.sync();

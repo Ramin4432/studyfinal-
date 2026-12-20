@@ -485,6 +485,9 @@
     } catch (e) {
       return { ok: false, error: 'The paper could not be uploaded. Check the internet connection and try again.' };
     }
+    // Only say it is attached once the file can really be fetched back
+    const there = await fetch(K.cloud.fileUrl(path), { method: 'HEAD', cache: 'no-store' }).then((r) => r.status !== 404 && r.status !== 400).catch(() => true);
+    if (!there) return { ok: false, error: 'The paper did not reach the server. Try attaching it again.' };
     const type = file.type || (/\.pdf$/i.test(file.name) ? 'application/pdf' : 'image/jpeg');
     const pdf = { name: String(file.name || 'paper').slice(0, 120), size: file.size, parts: 1, type, path };
     let oldPath = null;
@@ -495,6 +498,7 @@
       t.pdf = pdf;
     });
     if (oldPath && oldPath !== path) K.cloud.removeFile(oldPath);
+    if (K.cloud.flushAll) K.cloud.flushAll();          // save the link to it now, not in a moment
     return { ok: true, pdf };
   }
 
